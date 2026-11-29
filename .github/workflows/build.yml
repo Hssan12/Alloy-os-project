@@ -15,7 +15,7 @@ jobs:
 
       - name: Install ISO Building Tools
         run: |
-          dnf install -y lorax-lmc-novirt pykickstart spin-kickstarts git
+          dnf install -y lorax-lmc-novirt pykickstart fedora-kickstarts git
 
       - name: Prepare Alloy OS Blueprint
         run: |
