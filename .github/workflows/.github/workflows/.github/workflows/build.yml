@@ -1,0 +1,41 @@
+name: Build Alloy OS ISO
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: fedora:40
+      options: --privileged
+    steps:
+      - name: Download Your Repository Files
+        uses: actions/checkout@v4
+
+      - name: Install ISO Building Tools
+        run: |
+          dnf install -y lorax-lmc-novirt pykickstart spin-kickstarts git
+
+      - name: Prepare Alloy OS Blueprint
+        run: |
+          ksflatten -c alloy-os.ks -o flat-alloy.ks --version F40
+
+      - name: Build the Bootable Alloy OS ISO
+        run: |
+          mkdir -p /var/tmp
+          livemedia-creator \
+            --ks=flat-alloy.ks \
+            --no-virt \
+            --resultdir=/iso-output \
+            --project="Alloy OS" \
+            --make-iso \
+            --volid="ALLOY_OS" \
+            --releasever=40 \
+            --nomacboot
+
+      - name: Upload Finished ISO for Download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Alloy-OS-1.0-ISO
+          path: /iso-output/images/boot.iso
