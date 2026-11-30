@@ -1,35 +1,41 @@
-# Base this on the official Fedora Workstation Live system so it boots anywhere
-%include /usr/share/spin-kickstarts/fedora-live-workstation.ks
+lang en_US.UTF-8
+keyboard us
+timezone UTC
+selinux --enforcing
+firewall --enabled --service=mdns
+services --enabled=NetworkManager,systemd-resolved,waydroid-container,pipewire
+
+bootloader --location=mbr
+zerombr
+clearpart --all --initlabel
+part / --size=10000 --fstype=ext4
+
+repo --name=fedora --mirrorlist=https://mirrors.fedoraproject.org/metalink?repo=fedora-$releasever&arch=$basearch
+repo --name=updates --mirrorlist=https://mirrors.fedoraproject.org/metalink?repo=updates-released-f$releasever&arch=$basearch
 
 %packages
-# Web Browser
+@core
+@base-x
+@gnome-desktop
+gnome-tweaks
 firefox
-
-# Windows App Support (.exe and .msi)
+pipewire
+pipewire-pulseaudio
+flatpak
+gnome-software
 wine
 wine-core
+wine-dxvk
 winetricks
-cabextract
-
-# Android App Support (.apk)
 waydroid
 lxc
-android-tools
-
-# Linux App Store & Polish
-flatpak
-gnome-tweaks
-
-# Remove Bloatware
 -gnome-tour
 -gnome-maps
 -gnome-weather
 -gnome-contacts
--rhythmbox
 %end
 
 %post --erroronfail
-# 1. Brand the System as Alloy OS
 cat << 'EOF' > /etc/os-release
 NAME="Alloy OS"
 VERSION="1.0 (Forged Edition)"
@@ -40,16 +46,12 @@ PRETTY_NAME="Alloy OS 1.0"
 HOME_URL="https://github.com"
 EOF
 
-# 2. Set the default computer name
 echo "alloy-os" > /etc/hostname
-
-# 3. Enable Flathub for all Linux apps
 flatpak remote-add --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
 
-# 4. Prepare Android (Waydroid) Container Service
-systemctl enable waydroid-container.service
+mkdir -p /dev/binderfs
+echo "binder /dev/binderfs binder defaults 0 0" >> /etc/fstab
 
-# 5. Make Windows .exe files open with Wine by double-clicking
 cat << 'EOF' > /usr/share/applications/wine-alloy.desktop
 [Desktop Entry]
 Name=Alloy Windows App Runner
